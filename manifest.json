@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "EH Modern Reader - 现代漫画阅读与缓存增强",
   "short_name": "EH Reader",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "为 E-Hentai 与 ExHentai 提供现代卡片化布局、无闪烁加载、沉浸式阅读器、整本后台预缓存、慢节点自动换源与界面标签汉化。",
   "icons": {
     "16": "assets/icons/icon-16.png",

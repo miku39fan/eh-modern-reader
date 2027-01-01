@@ -218,7 +218,13 @@ export class ModernListRenderer {
       { label: '热门', href: '/popular', active: path.startsWith('/popular') },
       { label: '关注', href: '/watched', active: path.startsWith('/watched') },
       { label: '收藏夹', href: '/favorites.php', active: path.startsWith('/favorites') },
-      { label: '排行榜', href: '/toplist.php', active: path.startsWith('/toplist') },
+      { label: '种子', href: '/torrents.php', active: path.startsWith('/torrents') },
+      {
+        label: '排行榜',
+        href: 'https://e-hentai.org/toplist.php',
+        active: path.startsWith('/toplist'),
+        external: isEx
+      },
       { label: '原站设置', href: '/uconfig.php', active: path.startsWith('/uconfig') }
     ];
 

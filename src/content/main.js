@@ -48,9 +48,44 @@ function applyTheme(settings) {
   }
 }
 
+function normalizeGalleryDetailLayout() {
+  const gm = document.querySelector('div.gm');
+  if (!gm || gm.dataset.ehmrNormalized) return;
+
+  const gleft = gm.querySelector('#gleft');
+  const gd2 = gm.querySelector('#gd2');
+  const gd3 = gm.querySelector('#gd3');
+  const gd4 = gm.querySelector('#gd4');
+  const gd5 = gm.querySelector('#gd5');
+  if (!gd3 || !gd4) return;
+
+  gm.dataset.ehmrNormalized = '1';
+
+  // 将真实子块统一收拢到清晰的顶部标题 + 四列等高卡片行，彻底消除各站 DOM 嵌套差异导致的错落感
+  const bodyRow = document.createElement('div');
+  bodyRow.className = 'ehmr-gm-body';
+
+  if (gd2) gm.prepend(gd2);
+  if (gleft) bodyRow.appendChild(gleft);
+  if (gd3) bodyRow.appendChild(gd3);
+  if (gd4) bodyRow.appendChild(gd4);
+  if (gd5) bodyRow.appendChild(gd5);
+
+  // 隐藏已经掏空的旧容器 #gmid 与清除浮动占位 div.c
+  const oldGmid = gm.querySelector('#gmid');
+  if (oldGmid && oldGmid.children.length === 0) {
+    oldGmid.style.display = 'none';
+  }
+  gm.appendChild(bodyRow);
+}
+
 async function initGalleryPage(settings) {
   const meta = parseGalleryDocument(document, location.href);
   if (!meta) return;
+
+  if (settings.enableTheme) {
+    normalizeGalleryDetailLayout();
+  }
 
   const urlObj = new URL(location.href);
   meta.initialIndexPage = Number(urlObj.searchParams.get('p') || '0');

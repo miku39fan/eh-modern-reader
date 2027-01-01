@@ -588,13 +588,9 @@ html[data-ehmr-theme] #nb > div {
 }
 
 html[data-ehmr-theme] div.gm {
-  display: grid !important;
-  grid-template-columns: 264px minmax(0, 1fr) !important;
-  grid-template-rows: auto 1fr !important;
-  grid-template-areas:
-    "cover title"
-    "cover mid" !important;
-  gap: 16px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
   max-width: min(1380px, 95vw) !important;
   width: auto !important;
   min-width: 0 !important;
@@ -614,34 +610,12 @@ html[data-ehmr-theme] #gd4 > .c {
   display: none !important;
 }
 
-html[data-ehmr-theme] #gleft {
-  grid-area: cover !important;
-  float: none !important;
-  width: auto !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  display: flex !important;
-  justify-content: center !important;
-  align-items: flex-start !important;
-}
-
-html[data-ehmr-theme] #gd1 {
-  float: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35) !important;
-}
-
 html[data-ehmr-theme] #gd2 {
-  grid-area: title !important;
   float: none !important;
-  width: auto !important;
+  width: 100% !important;
   height: auto !important;
   margin: 0 !important;
-  padding: 0 0 12px 0 !important;
+  padding: 0 0 14px 0 !important;
   border-bottom: 1px solid var(--ehmr-border) !important;
   text-align: left !important;
   background: transparent !important;
@@ -651,8 +625,9 @@ html[data-ehmr-theme] #gn {
   font-size: 19px !important;
   font-weight: 700 !important;
   color: var(--ehmr-text) !important;
-  line-height: 1.38 !important;
+  line-height: 1.4 !important;
   margin: 0 0 4px 0 !important;
+  text-align: left !important;
 }
 
 html[data-ehmr-theme] #gj {
@@ -661,11 +636,44 @@ html[data-ehmr-theme] #gj {
   color: var(--ehmr-muted) !important;
   line-height: 1.4 !important;
   margin: 0 !important;
+  text-align: left !important;
 }
 
-/* #gmid 内部包含实际三列：#gd3（元数据）+ #gd4（标签与打标签框）+ #gd5（右侧操作菜单） */
+/* 详情页主体四列等高对齐行：封面 + 元数据 + 标签区 + 操作栏 */
+html[data-ehmr-theme] .ehmr-gm-body {
+  display: grid !important;
+  grid-template-columns: auto 235px minmax(0, 1fr) 195px !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html[data-ehmr-theme] #gleft {
+  float: none !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  border-radius: 12px !important;
+  background: var(--ehmr-surface-2) !important;
+  border: 1px solid var(--ehmr-border) !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+html[data-ehmr-theme] #gd1 {
+  float: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32) !important;
+}
+
 html[data-ehmr-theme] #gmid {
-  grid-area: mid !important;
   float: none !important;
   width: auto !important;
   min-width: 0 !important;
@@ -674,11 +682,6 @@ html[data-ehmr-theme] #gmid {
   padding: 0 !important;
   background: transparent !important;
   border: none !important;
-  display: grid !important;
-  grid-template-columns: 235px minmax(0, 1fr) 195px !important;
-  gap: 16px !important;
-  align-items: start !important;
-  box-sizing: border-box !important;
 }
 
 html[data-ehmr-theme] #gd3 {
@@ -692,6 +695,9 @@ html[data-ehmr-theme] #gd3 {
   background: var(--ehmr-surface-2) !important;
   border: 1px solid var(--ehmr-border) !important;
   text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
   box-sizing: border-box !important;
 }
 
@@ -725,6 +731,9 @@ html[data-ehmr-theme] #gd4 {
   border: 1px solid var(--ehmr-border) !important;
   overflow: hidden !important;
   text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
   box-sizing: border-box !important;
 }
 
@@ -839,8 +848,8 @@ html[data-ehmr-theme] #gd5 div {
 }
 
 @media (max-width: 1180px) {
-  html[data-ehmr-theme] #gmid {
-    grid-template-columns: 220px minmax(0, 1fr) !important;
+  html[data-ehmr-theme] .ehmr-gm-body {
+    grid-template-columns: auto 225px minmax(0, 1fr) !important;
   }
   html[data-ehmr-theme] #gd5 {
     grid-column: 1 / -1 !important;
@@ -850,15 +859,8 @@ html[data-ehmr-theme] #gd5 div {
   }
 }
 
-@media (max-width: 820px) {
-  html[data-ehmr-theme] div.gm {
-    grid-template-columns: 1fr !important;
-    grid-template-areas:
-      "title"
-      "cover"
-      "mid" !important;
-  }
-  html[data-ehmr-theme] #gmid {
+@media (max-width: 860px) {
+  html[data-ehmr-theme] .ehmr-gm-body {
     grid-template-columns: 1fr !important;
   }
 }
@@ -889,17 +891,66 @@ html[data-ehmr-theme] #gdt > .c {
   display: none !important;
 }
 
+html[data-ehmr-theme] #cdiv {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  text-align: left !important;
+}
+
+html[data-ehmr-theme] #cdiv > .c1,
+html[data-ehmr-theme] #cdiv #chd,
+html[data-ehmr-theme] #cdiv #formdiv,
+html[data-ehmr-theme] #cdiv > p {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  float: none !important;
+  box-sizing: border-box !important;
+}
+
 html[data-ehmr-theme] #cdiv .c1 {
   background: var(--ehmr-surface-2) !important;
   border: 1px solid var(--ehmr-border) !important;
   border-radius: 12px !important;
-  padding: 12px 14px !important;
-  margin-bottom: 12px !important;
+  padding: 14px 16px !important;
+}
+
+html[data-ehmr-theme] #cdiv .c2 {
+  border-bottom: 1px solid var(--ehmr-border) !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 8px !important;
+  background: transparent !important;
 }
 
 html[data-ehmr-theme] #cdiv .c6 {
   color: var(--ehmr-text) !important;
   font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  padding: 4px 0 !important;
+}
+
+html[data-ehmr-theme] #cdiv #chd {
+  padding-top: 6px !important;
+  text-align: left !important;
+}
+
+html[data-ehmr-theme] #cdiv #chd a {
+  display: inline-block !important;
+  padding: 7px 14px !important;
+  border-radius: 9px !important;
+  background: var(--ehmr-accent-bg) !important;
+  border: 1px solid var(--ehmr-accent) !important;
+  color: var(--ehmr-accent) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+html[data-ehmr-theme] #cdiv #chd a:hover {
+  background: var(--ehmr-accent-strong) !important;
+  color: #ffffff !important;
 }
 
 /* 兼容非现代化列表页的其他页面 (如设置页、种子页) */
