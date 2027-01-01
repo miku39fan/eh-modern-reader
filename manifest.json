@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "EH Modern Reader - 现代漫画阅读与缓存增强",
+  "short_name": "EH Reader",
+  "version": "0.1.0",
+  "description": "为 E-Hentai 与 ExHentai 提供现代沉浸式阅读器、整本后台预缓存、慢节点自动换源、界面与标签汉化以及列表无限滚动。",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "EH Modern Reader",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png"
+    }
+  },
+  "options_page": "src/options/options.html",
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://e-hentai.org/*",
+    "https://exhentai.org/*",
+    "https://github.com/EhTagTranslation/*",
+    "https://raw.githubusercontent.com/EhTagTranslation/*",
+    "https://cdn.jsdelivr.net/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://e-hentai.org/*",
+        "https://exhentai.org/*"
+      ],
+      "css": [
+        "src/content/theme.css"
+      ],
+      "js": [
+        "src/content/loader.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/*.js",
+        "src/*/*.js",
+        "src/*/*.css",
+        "assets/icons/*.png"
+      ],
+      "matches": [
+        "https://e-hentai.org/*",
+        "https://exhentai.org/*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EH Modern Reader</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <img src="../../assets/icons/icon-32.png" alt="icon" class="logo" />
+        <div>
+          <h1>EH Modern Reader</h1>
+          <span class="version">v0.1.0 · 现代阅读与整本缓存</span>
+        </div>
+      </div>
+      <label class="switch" title="总开关">
+        <input type="checkbox" id="toggle-enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="card">
+      <div class="section-title">核心功能开关</div>
+      <div class="row">
+        <span>现代主题美化</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-theme" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <span>界面与标签中文翻译</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-i18n" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <span>点击直接进入现代阅读器</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-reader" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <span>列表页下滑自动翻页</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-infscroll" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-title">本地缓存与标签词库</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="stat-cache-size">0 MB</div>
+          <div class="stat-lbl" id="stat-cache-count">已缓存 0 本画廊</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-tag-count">内置词库</div>
+          <div class="stat-lbl">EhTagTranslation</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-sync-tags">同步完整中文词库</button>
+        <button class="btn" id="btn-open-options">完整设置</button>
+      </div>
+      <div class="status-tip" id="popup-tip"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <span class="section-title">最近阅读历史</span>
+        <button class="link-btn" id="btn-clear-history">清空</button>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="empty">暂无浏览记录</div>
+      </div>
+    </section>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

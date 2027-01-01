@@ -1,0 +1,360 @@
+/* ==========================================================================
+   EH Modern Reader - 现代主题美化与注入组件样式
+   仅在 html[data-ehmr-theme] 存在时接管原站配色，随时可一键回退原版样式
+   ========================================================================== */
+
+html[data-ehmr-theme="dark"] {
+  --ehmr-bg: #11131a;
+  --ehmr-surface: #1a1e29;
+  --ehmr-surface-2: #232838;
+  --ehmr-border: rgba(255, 255, 255, 0.09);
+  --ehmr-text: #e2e8f0;
+  --ehmr-muted: #94a3b8;
+  --ehmr-accent: #818cf8;
+  --ehmr-accent-bg: rgba(99, 102, 241, 0.16);
+}
+
+html[data-ehmr-theme="light"] {
+  --ehmr-bg: #f3f5f9;
+  --ehmr-surface: #ffffff;
+  --ehmr-surface-2: #f8fafc;
+  --ehmr-border: rgba(15, 23, 42, 0.1);
+  --ehmr-text: #1e293b;
+  --ehmr-muted: #64748b;
+  --ehmr-accent: #4f46e5;
+  --ehmr-accent-bg: rgba(79, 70, 229, 0.1);
+}
+
+html[data-ehmr-theme="warm"] {
+  --ehmr-bg: #f4efe6;
+  --ehmr-surface: #fbf8f2;
+  --ehmr-surface-2: #f0e8da;
+  --ehmr-border: rgba(92, 72, 46, 0.14);
+  --ehmr-text: #2e261c;
+  --ehmr-muted: #72624f;
+  --ehmr-accent: #b45309;
+  --ehmr-accent-bg: rgba(180, 83, 9, 0.12);
+}
+
+/* 原站现代视觉重塑 */
+html[data-ehmr-theme] body {
+  background: var(--ehmr-bg) !important;
+  color: var(--ehmr-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif !important;
+  line-height: 1.5 !important;
+}
+
+html[data-ehmr-theme] a {
+  color: var(--ehmr-accent);
+  text-decoration: none;
+}
+
+html[data-ehmr-theme] a:hover {
+  text-decoration: underline;
+}
+
+html[data-ehmr-theme] #nb {
+  background: var(--ehmr-surface) !important;
+  border-bottom: 1px solid var(--ehmr-border) !important;
+  padding: 8px 16px !important;
+  max-width: none !important;
+  gap: 14px;
+}
+
+html[data-ehmr-theme] div.ido,
+html[data-ehmr-theme] div.gm,
+html[data-ehmr-theme] #cdiv,
+html[data-ehmr-theme] #gdt {
+  background: var(--ehmr-surface) !important;
+  border: 1px solid var(--ehmr-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14) !important;
+  max-width: min(1420px, 96vw) !important;
+  padding: 14px !important;
+}
+
+html[data-ehmr-theme] #searchbox {
+  background: var(--ehmr-surface-2) !important;
+  border: 1px solid var(--ehmr-border) !important;
+  border-radius: 10px !important;
+  padding: 12px !important;
+}
+
+html[data-ehmr-theme] input[type="text"],
+html[data-ehmr-theme] input[name="f_search"],
+html[data-ehmr-theme] select {
+  background: var(--ehmr-surface) !important;
+  color: var(--ehmr-text) !important;
+  border: 1px solid var(--ehmr-border) !important;
+  border-radius: 8px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+}
+
+html[data-ehmr-theme] input[type="submit"],
+html[data-ehmr-theme] input[type="button"],
+html[data-ehmr-theme] button {
+  border-radius: 8px !important;
+}
+
+/* 列表卡片与表格优化 */
+html[data-ehmr-theme] table.itg {
+  border-collapse: separate !important;
+  border-spacing: 0 6px !important;
+  background: transparent !important;
+  border: none !important;
+  width: 100% !important;
+}
+
+html[data-ehmr-theme] table.itg tr {
+  background: var(--ehmr-surface-2) !important;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+html[data-ehmr-theme] table.itg tr:hover {
+  background: var(--ehmr-accent-bg) !important;
+}
+
+html[data-ehmr-theme] table.itg td,
+html[data-ehmr-theme] table.itg th {
+  border-color: var(--ehmr-border) !important;
+  padding: 8px 10px !important;
+  color: var(--ehmr-text) !important;
+}
+
+html[data-ehmr-theme] div.itg.gld {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+  gap: 14px !important;
+}
+
+html[data-ehmr-theme] .gl1t {
+  background: var(--ehmr-surface-2) !important;
+  border: 1px solid var(--ehmr-border) !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+html[data-ehmr-theme] .gl1t:hover {
+  transform: translateY(-2px);
+  border-color: var(--ehmr-accent) !important;
+}
+
+html[data-ehmr-theme] .glink {
+  color: var(--ehmr-text) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+
+/* 详情页标签芯片美化 */
+html[data-ehmr-theme] #taglist .gt,
+html[data-ehmr-theme] #taglist .gtl,
+html[data-ehmr-theme] #taglist .gtw {
+  background: var(--ehmr-surface-2) !important;
+  border: 1px solid var(--ehmr-border) !important;
+  border-radius: 999px !important;
+  padding: 2px 10px !important;
+  margin: 2px 4px !important;
+}
+
+html[data-ehmr-theme] #taglist .gt a,
+html[data-ehmr-theme] #taglist .gtl a,
+html[data-ehmr-theme] #taglist .gtw a {
+  color: var(--ehmr-text) !important;
+}
+
+/* ==========================================================================
+   插件专属功能组件（画廊阅读操作栏、无限滚动状态栏、中文搜索联想框）
+   ========================================================================== */
+
+.ehmr-gallery-bar {
+  max-width: min(1420px, 96vw);
+  margin: 14px auto;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(30, 36, 56, 0.96), rgba(22, 26, 40, 0.96));
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  color: #f8fafc;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.ehmr-gallery-bar-left,
+.ehmr-gallery-bar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ehmr-action-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.ehmr-action-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.ehmr-action-btn.primary {
+  background: #6366f1;
+  border-color: #818cf8;
+  color: #ffffff;
+}
+
+.ehmr-action-btn.primary:hover {
+  background: #4f46e5;
+}
+
+.ehmr-action-btn.success {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #dcfce7;
+}
+
+.ehmr-mini-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.ehmr-mini-track {
+  width: 130px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.ehmr-mini-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #22c55e, #6366f1);
+  transition: width 0.2s ease;
+}
+
+/* 列表无限滚动状态条 */
+.ehmr-inf-status {
+  margin: 16px auto;
+  padding: 12px 16px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+  color: #cbd5e1;
+  background: rgba(30, 36, 54, 0.85);
+  border: 1px solid rgba(129, 140, 248, 0.25);
+}
+
+.ehmr-page-divider td,
+.ehmr-grid-divider {
+  grid-column: 1 / -1;
+  text-align: center !important;
+  font-size: 12px !important;
+  color: #94a3b8 !important;
+  padding: 8px !important;
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-radius: 8px;
+}
+
+.ehmr-inline-btn {
+  margin-left: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #818cf8;
+  background: #6366f1;
+  color: #fff;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* 搜索框中文联想下拉 */
+.ehmr-search-suggest {
+  position: absolute;
+  z-index: 999999;
+  background: #161b26;
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.ehmr-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #f1f5f9;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ehmr-suggest-item:last-child {
+  border-bottom: none;
+}
+
+.ehmr-suggest-item:hover,
+.ehmr-suggest-item.active {
+  background: rgba(99, 102, 241, 0.28);
+}
+
+.ehmr-suggest-ns {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(129, 140, 248, 0.24);
+  color: #c7d2fe;
+  white-space: nowrap;
+}
+
+.ehmr-suggest-zh {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ehmr-suggest-en {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+/* 阅读页悬浮入口（未开启自动接管时） */
+.ehmr-float-launch {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 99999;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid #818cf8;
+  background: #6366f1;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.45);
+}

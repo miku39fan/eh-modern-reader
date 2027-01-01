@@ -1,0 +1,119 @@
+import {
+  clearHistory,
+  formatBytes,
+  getHistory,
+  getSettings,
+  getSharedCacheMeta,
+  saveSettings
+} from '../shared/config.js';
+
+const els = {
+  enabled: document.getElementById('toggle-enabled'),
+  theme: document.getElementById('toggle-theme'),
+  i18n: document.getElementById('toggle-i18n'),
+  reader: document.getElementById('toggle-reader'),
+  infscroll: document.getElementById('toggle-infscroll'),
+  cacheSize: document.getElementById('stat-cache-size'),
+  cacheCount: document.getElementById('stat-cache-count'),
+  tagCount: document.getElementById('stat-tag-count'),
+  syncBtn: document.getElementById('btn-sync-tags'),
+  optionsBtn: document.getElementById('btn-open-options'),
+  tip: document.getElementById('popup-tip'),
+  historyList: document.getElementById('history-list'),
+  clearHistoryBtn: document.getElementById('btn-clear-history')
+};
+
+async function renderStats() {
+  const metaByHost = await getSharedCacheMeta();
+  let totalBytes = 0;
+  let totalGalleries = 0;
+
+  for (const hostInfo of Object.values(metaByHost)) {
+    const list = hostInfo?.galleries || [];
+    totalGalleries += list.length;
+    for (const g of list) {
+      totalBytes += g.totalBytes || 0;
+    }
+  }
+
+  els.cacheSize.textContent = formatBytes(totalBytes);
+  els.cacheCount.textContent = `已缓存 ${totalGalleries} 本画廊`;
+
+  chrome.runtime.sendMessage({ type: 'GET_EHTAG_STATUS' }, (resp) => {
+    if (resp?.ok && resp.meta?.totalTags) {
+      els.tagCount.textContent = `${resp.meta.totalTags.toLocaleString()} 条`;
+    } else {
+      els.tagCount.textContent = '内置基础词库';
+    }
+  });
+}
+
+async function renderHistory() {
+  const list = await getHistory();
+  if (!list.length) {
+    els.historyList.innerHTML = '<div class="empty">暂无浏览记录</div>';
+    return;
+  }
+  els.historyList.innerHTML = '';
+  for (const item of list.slice(0, 12)) {
+    const a = document.createElement('a');
+    a.className = 'history-item';
+    a.href = item.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.innerHTML = `
+      <div class="history-title"></div>
+      <div class="history-meta">读至第 ${item.lastPage || 1} / ${item.totalPages || '?'} 页 · ${item.host || ''}</div>
+    `;
+    a.querySelector('.history-title').textContent = item.title;
+    els.historyList.appendChild(a);
+  }
+}
+
+async function init() {
+  const settings = await getSettings();
+  els.enabled.checked = settings.enabled;
+  els.theme.checked = settings.enableTheme;
+  els.i18n.checked = settings.enableI18n;
+  els.reader.checked = settings.autoTakeoverReader;
+  els.infscroll.checked = settings.enableInfiniteScroll;
+
+  els.enabled.addEventListener('change', () => saveSettings({ enabled: els.enabled.checked }));
+  els.theme.addEventListener('change', () => saveSettings({ enableTheme: els.theme.checked }));
+  els.i18n.addEventListener('change', () => {
+    saveSettings({ enableI18n: els.i18n.checked });
+    els.tip.textContent = '刷新画廊页面后生效';
+  });
+  els.reader.addEventListener('change', () => saveSettings({ autoTakeoverReader: els.reader.checked }));
+  els.infscroll.addEventListener('change', () => {
+    saveSettings({ enableInfiniteScroll: els.infscroll.checked });
+    els.tip.textContent = '刷新列表页后生效';
+  });
+
+  els.syncBtn.addEventListener('click', () => {
+    els.syncBtn.disabled = true;
+    els.tip.textContent = '正在从 EhTagTranslation 拉取最新中文词库...';
+    chrome.runtime.sendMessage({ type: 'SYNC_EHTAG_DB' }, (resp) => {
+      els.syncBtn.disabled = false;
+      if (resp?.ok) {
+        els.tip.textContent = `✓ 同步成功！共导入 ${resp.meta.totalTags.toLocaleString()} 条中文标签`;
+        renderStats();
+      } else {
+        els.tip.textContent = `⚠ ${resp?.error || '同步失败，请检查网络连接'}`;
+      }
+    });
+  });
+
+  els.optionsBtn.addEventListener('click', () => {
+    chrome.runtime.openOptionsPage();
+  });
+
+  els.clearHistoryBtn.addEventListener('click', async () => {
+    await clearHistory();
+    renderHistory();
+  });
+
+  await Promise.all([renderStats(), renderHistory()]);
+}
+
+init();
