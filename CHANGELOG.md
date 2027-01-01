@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.3] - 2027-01-02
+
+### Fixed
+- **彻底修复详情页封面 `#gleft` 绝对定位遮挡标题与信息栏的问题**：原站样式表为 `#gleft` 设置了 `position: absolute` 导致封面脱离网格流并把后续三列整体左移错位；现已强制重置详情页全部子块为 `position: static`，并为四列显式绑定 `grid-column: 1 / 2 / 3 / 4`，同时优化评论头部边框简洁度。
+
 ## [0.2.2] - 2027-01-02
 
 ### Fixed

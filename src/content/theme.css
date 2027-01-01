@@ -602,6 +602,25 @@ html[data-ehmr-theme] div.gm {
   border: 1px solid var(--ehmr-border) !important;
   box-shadow: var(--ehmr-shadow) !important;
   box-sizing: border-box !important;
+  position: relative !important;
+}
+
+/* 彻底清除原站对详情页子块的 position:absolute / top / left 偏移，防止封面遮挡标题和信息栏 */
+html[data-ehmr-theme] div.gm #gleft,
+html[data-ehmr-theme] div.gm #gd1,
+html[data-ehmr-theme] div.gm #gd2,
+html[data-ehmr-theme] div.gm #gmid,
+html[data-ehmr-theme] div.gm #gd3,
+html[data-ehmr-theme] div.gm #gd4,
+html[data-ehmr-theme] div.gm #gd5,
+html[data-ehmr-theme] div.gm #gright {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: auto !important;
 }
 
 html[data-ehmr-theme] div.gm > .c,
@@ -639,15 +658,20 @@ html[data-ehmr-theme] #gj {
   text-align: left !important;
 }
 
-/* 详情页主体四列等高对齐行：封面 + 元数据 + 标签区 + 操作栏 */
+/* 详情页主体四列等高对齐行：显式锁定列号（封面 272px | 元数据 235px | 标签自适应 | 操作栏 195px） */
 html[data-ehmr-theme] .ehmr-gm-body {
   display: grid !important;
-  grid-template-columns: auto 235px minmax(0, 1fr) 195px !important;
+  grid-template-columns: 272px 235px minmax(0, 1fr) 195px !important;
   gap: 16px !important;
   align-items: stretch !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }
+
+html[data-ehmr-theme] .ehmr-gm-body > #gleft { grid-column: 1 !important; }
+html[data-ehmr-theme] .ehmr-gm-body > #gd3   { grid-column: 2 !important; }
+html[data-ehmr-theme] .ehmr-gm-body > #gd4   { grid-column: 3 !important; }
+html[data-ehmr-theme] .ehmr-gm-body > #gd5   { grid-column: 4 !important; }
 
 html[data-ehmr-theme] #gleft {
   float: none !important;
@@ -662,15 +686,24 @@ html[data-ehmr-theme] #gleft {
   justify-content: center !important;
   align-items: center !important;
   box-sizing: border-box !important;
+  overflow: hidden !important;
 }
 
 html[data-ehmr-theme] #gd1 {
   float: none !important;
   margin: 0 !important;
   padding: 0 !important;
+  max-width: 100% !important;
   border-radius: 8px !important;
   overflow: hidden !important;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32) !important;
+}
+
+html[data-ehmr-theme] #gd1 > div {
+  max-width: 100% !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
 }
 
 html[data-ehmr-theme] #gmid {
@@ -849,9 +882,9 @@ html[data-ehmr-theme] #gd5 div {
 
 @media (max-width: 1180px) {
   html[data-ehmr-theme] .ehmr-gm-body {
-    grid-template-columns: auto 225px minmax(0, 1fr) !important;
+    grid-template-columns: 260px 225px minmax(0, 1fr) !important;
   }
-  html[data-ehmr-theme] #gd5 {
+  html[data-ehmr-theme] .ehmr-gm-body > #gd5 {
     grid-column: 1 / -1 !important;
     display: flex !important;
     flex-wrap: wrap !important;
@@ -862,6 +895,12 @@ html[data-ehmr-theme] #gd5 div {
 @media (max-width: 860px) {
   html[data-ehmr-theme] .ehmr-gm-body {
     grid-template-columns: 1fr !important;
+  }
+  html[data-ehmr-theme] .ehmr-gm-body > #gleft,
+  html[data-ehmr-theme] .ehmr-gm-body > #gd3,
+  html[data-ehmr-theme] .ehmr-gm-body > #gd4,
+  html[data-ehmr-theme] .ehmr-gm-body > #gd5 {
+    grid-column: 1 !important;
   }
 }
 
@@ -918,6 +957,7 @@ html[data-ehmr-theme] #cdiv .c1 {
 }
 
 html[data-ehmr-theme] #cdiv .c2 {
+  border: none !important;
   border-bottom: 1px solid var(--ehmr-border) !important;
   padding-bottom: 8px !important;
   margin-bottom: 8px !important;
