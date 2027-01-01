@@ -1,10 +1,10 @@
+import { getCachedPageNumbers } from '../shared/cache-db.js';
 import {
   getReadingProgress,
   getSettings,
   onSettingsChanged,
   recordHistory
 } from '../shared/config.js';
-import { syncClearSignalIfNeeded } from '../shared/cache-db.js';
 import { GalleryCacheEngine } from './cache-engine.js';
 import {
   detectPageType,
@@ -15,6 +15,7 @@ import {
 } from './eh-adapter.js';
 import { attachChineseSearchAutocomplete, translateSubtree } from './i18n.js';
 import { ListInfiniteScroll } from './list-enhancer.js';
+import { ModernListRenderer } from './modern-list.js';
 import { ModernReaderUI } from './reader-ui.js';
 
 let currentSettings = null;
@@ -48,11 +49,9 @@ async function initGalleryPage(settings) {
     lastPage: progress?.page || 1
   });
 
-  // 构造可复用的缓存引擎（未点开始前仅检查本地已有缓存，不额外发网络请求）
   const engine = new GalleryCacheEngine(meta, settings);
   activeEngine = engine;
 
-  // 若是手动模式先只加载本地已有记录；进入阅读器或点缓存按钮时启动调度
   const bar = document.createElement('div');
   bar.className = 'ehmr-gallery-bar';
   const resumePage = progress?.page && progress.page > 1 ? progress.page : 1;
@@ -136,12 +135,9 @@ async function initGalleryPage(settings) {
     if (event === 'stats') updateBarUI(payload);
   });
 
-  // 初始化时仅检查已缓存页数（不消耗配额），如果是 full 模式则直接开始缓存
   if (settings.cacheMode === 'full') {
     ensureEngineRunning(true);
   } else {
-    // 静态查询本地已缓存数
-    const { getCachedPageNumbers } = await import('../shared/cache-db.js');
     const cachedNums = await getCachedPageNumbers(meta.gid);
     for (const p of cachedNums) {
       engine.ensurePageEntry(p).status = 'cached';
@@ -173,7 +169,6 @@ async function initGalleryPage(settings) {
     }
   });
 
-  // 若开启“自动接管阅读页”，在详情页直接点击缩略图即无缝弹出沉浸式阅读器
   if (gdt) {
     gdt.addEventListener('click', (e) => {
       if (!currentSettings.autoTakeoverReader) return;
@@ -185,6 +180,12 @@ async function initGalleryPage(settings) {
       e.preventDefault();
       openReaderAt(parsed.page);
     });
+  }
+
+  // 支持从现代列表卡片点击「📖 立即阅读」直接弹出阅读器
+  if (location.hash === '#ehmr-read') {
+    history.replaceState(null, '', location.pathname + location.search);
+    openReaderAt(resumePage);
   }
 }
 
@@ -202,8 +203,6 @@ async function initSingleReaderPage(settings) {
         galleryMeta.totalPages = singleInfo.totalPages;
       }
       galleryMeta.initialIndexPage = 0;
-
-      // 写入当前页的已知信息，首屏立即可用
       galleryMeta.pageLinks.set(urlInfo.page, urlInfo.url);
 
       await recordHistory({
@@ -244,7 +243,6 @@ async function initSingleReaderPage(settings) {
     launchReader();
   }
 
-  // 始终保留一个右下角快捷入口，方便退出后再次打开
   const floatBtn = document.createElement('button');
   floatBtn.className = 'ehmr-float-launch';
   floatBtn.textContent = '📖 现代阅读器';
@@ -267,30 +265,38 @@ async function initSingleReaderPage(settings) {
 
 async function bootstrap() {
   currentSettings = await getSettings();
-  await syncClearSignalIfNeeded();
-
   applyTheme(currentSettings);
   if (!currentSettings.enabled) return;
 
   const pageType = detectPageType(location.href);
 
-  // 中文化与中文搜索增强
+  // 中文化翻译原站 DOM
   await translateSubtree(document, currentSettings);
-  await attachChineseSearchAutocomplete(currentSettings);
 
   if (pageType === 'list') {
-    if (currentSettings.enableInfiniteScroll) {
-      infiniteScroll = new ListInfiniteScroll((newNodes) => {
-        for (const node of newNodes) {
-          translateSubtree(node, currentSettings);
-        }
-      });
-      infiniteScroll.start();
+    let mountedModern = false;
+    if (currentSettings.enableModernLayout) {
+      const renderer = new ModernListRenderer(currentSettings);
+      mountedModern = await renderer.mount();
+    }
+    if (!mountedModern) {
+      await attachChineseSearchAutocomplete(currentSettings);
+      if (currentSettings.enableInfiniteScroll) {
+        infiniteScroll = new ListInfiniteScroll((newNodes) => {
+          for (const node of newNodes) {
+            translateSubtree(node, currentSettings);
+          }
+        });
+        infiniteScroll.start();
+      }
     }
   } else if (pageType === 'gallery') {
+    await attachChineseSearchAutocomplete(currentSettings);
     await initGalleryPage(currentSettings);
   } else if (pageType === 'reader') {
     await initSingleReaderPage(currentSettings);
+  } else {
+    await attachChineseSearchAutocomplete(currentSettings);
   }
 
   onSettingsChanged((next) => {

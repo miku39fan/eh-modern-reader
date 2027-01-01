@@ -1,10 +1,5 @@
-import {
-  formatBytes,
-  getSettings,
-  getSharedCacheMeta,
-  requestClearAllCaches,
-  saveSettings
-} from '../shared/config.js';
+import { clearAllCachedPages, getCacheStats } from '../shared/cache-db.js';
+import { formatBytes, getSettings, saveSettings } from '../shared/config.js';
 
 const fieldIds = [
   'cacheMode',
@@ -28,21 +23,12 @@ const fieldIds = [
 
 async function refreshCacheSummary() {
   const el = document.getElementById('cache-summary');
-  const metaByHost = await getSharedCacheMeta();
-  let totalBytes = 0;
-  let totalGalleries = 0;
-  let totalPages = 0;
-
-  for (const hostData of Object.values(metaByHost)) {
-    const list = hostData?.galleries || [];
-    totalGalleries += list.length;
-    for (const g of list) {
-      totalBytes += g.totalBytes || 0;
-      totalPages += g.cachedCount || 0;
-    }
+  const stats = await getCacheStats();
+  if (stats?.ok) {
+    el.textContent = `当前本地已缓存 ${stats.totalGalleries} 本画廊（共 ${stats.totalPages} 页），占用约 ${formatBytes(stats.totalBytes)}`;
+  } else {
+    el.textContent = '当前本地暂无缓存图片';
   }
-
-  el.textContent = `当前本地已缓存 ${totalGalleries} 本画廊（共 ${totalPages} 页），占用约 ${formatBytes(totalBytes)}`;
 }
 
 function refreshTagStatus() {
@@ -92,10 +78,10 @@ async function init() {
   });
 
   document.getElementById('btn-clear-cache').addEventListener('click', async () => {
-    await requestClearAllCaches();
+    await clearAllCachedPages();
     await refreshCacheSummary();
     const toast = document.getElementById('save-toast');
-    toast.textContent = '✓ 已发送清空指令，所有站点缓存将在下次访问时清理完毕';
+    toast.textContent = '✓ 已立即清空全部本地图片缓存';
   });
 
   document.getElementById('btn-sync-ehtag').addEventListener('click', () => {

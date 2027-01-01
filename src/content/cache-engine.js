@@ -1,11 +1,8 @@
 import {
-  enforceCacheLimit,
-  getAllCachedPagesForGallery,
-  getCachedPage,
-  getCachedPageNumbers,
-  putCachedPage,
-  syncClearSignalIfNeeded,
-  upsertGalleryRecord
+  dataUrlToBlob,
+  fetchAndCacheViaWorker,
+  getCachedImageDataUrl,
+  getCachedPageNumbers
 } from '../shared/cache-db.js';
 import { buildZipBlob, sanitizeFilename } from '../shared/zip-builder.js';
 import {
@@ -20,11 +17,11 @@ function sleep(ms) {
 }
 
 /**
- * 整本智能预缓存与加速引擎
- * - 双队列架构：元数据解析队列（严格节流） + H@H 图片下载队列（独立并发）
+ * 整本智能预缓存与加速引擎 (v0.2.0 - Service Worker 无 CORS 下载架构)
+ * - 主站 HTML 解析在内容脚本同源执行（自动复用登录 Cookie）
+ * - H@H 节点图片下载由 Background Service Worker 执行（完全绕过 CORS 限制）
  * - 慢节点测速踢出 + 原生 nl 参数自动换源
- * - 抢占式优先级调度（随时响应翻页/跳页）
- * - 本地 IndexedDB Blob 持久化 + LRU 淘汰
+ * - 抢占式优先级调度 + IndexedDB 持久化
  */
 export class GalleryCacheEngine {
   constructor(galleryMeta, settings) {
@@ -38,9 +35,8 @@ export class GalleryCacheEngine {
     this.settings = settings;
 
     this.listeners = new Set();
-    this.pages = new Map(); // pageNum -> { page, sUrl, imgUrl, nlToken, status, retries, error, filename }
+    this.pages = new Map();
     this.loadedIndexPages = new Set();
-    this.objectUrls = new Map(); // 仅由阅读器虚拟列表托管
 
     this.currentPage = 1;
     this.targetFullCache = false;
@@ -52,7 +48,6 @@ export class GalleryCacheEngine {
     this.activeImageTasks = 0;
     this.lastMetaRequestAt = 0;
     this.metaBackoffMs = 0;
-    this.activeControllers = new Map(); // pageNum -> AbortController
 
     if (galleryMeta.pageLinks) {
       for (const [p, sUrl] of galleryMeta.pageLinks.entries()) {
@@ -100,29 +95,18 @@ export class GalleryCacheEngine {
       try {
         fn(event, payload);
       } catch {
-        // 忽略单个监听器异常
+        // 忽略监听器异常
       }
     }
   }
 
   async init() {
-    await syncClearSignalIfNeeded();
-    await upsertGalleryRecord({
-      gid: this.gid,
-      token: this.token,
-      title: this.title,
-      url: this.baseUrl,
-      totalPages: this.totalPages
-    });
-
-    // 读取本地已缓存页码，秒级恢复
     const cachedNums = await getCachedPageNumbers(this.gid);
     for (const p of cachedNums) {
       const entry = this.ensurePageEntry(p);
       entry.status = 'cached';
     }
 
-    // 根据用户缓存策略决定是否自动全本缓存
     if (this.settings.cacheMode === 'full') {
       this.targetFullCache = true;
     } else if (
@@ -214,15 +198,15 @@ export class GalleryCacheEngine {
   }
 
   async getPageBlob(pageNum) {
-    const record = await getCachedPage(this.gid, pageNum);
-    return record || null;
+    const res = await getCachedImageDataUrl(this.gid, pageNum);
+    if (!res?.ok || !res.dataUrl) return null;
+    return {
+      blob: dataUrlToBlob(res.dataUrl),
+      mimeType: res.mimeType,
+      filename: res.filename
+    };
   }
 
-  /**
-   * 计算按优先级排序的待缓存页码列表：
-   * 1. 当前阅读页 -> 往后 10 页 -> 往前 2 页（抢占最高优先级）
-   * 2. 窗口缓冲页（windowAhead）或全本剩余页
-   */
   getPrioritizedCandidatePages() {
     if (!this.totalPages) return [];
     const order = [];
@@ -235,7 +219,6 @@ export class GalleryCacheEngine {
     };
 
     const cur = this.currentPage;
-    // 紧迫视口区
     push(cur);
     for (let offset = 1; offset <= 10; offset++) push(cur + offset);
     push(cur - 1);
@@ -258,7 +241,7 @@ export class GalleryCacheEngine {
     const candidates = this.getPrioritizedCandidatePages();
     const maxImgConc = Math.max(1, Math.min(6, this.settings.imageConcurrency || 3));
 
-    // 1. 优先调度已有 imgUrl 的图片下载任务（不占主站限流）
+    // 1. 调度已有 imgUrl 的图片下载任务（由 Service Worker 执行，无 CORS 限制）
     while (this.activeImageTasks < maxImgConc) {
       const nextImgPage = candidates.find((p) => {
         const e = this.ensurePageEntry(p);
@@ -268,9 +251,8 @@ export class GalleryCacheEngine {
       this.runImageDownload(nextImgPage);
     }
 
-    // 2. 调度元数据解析队列（严格单并发 + 限流间隔）
+    // 2. 调度主站元数据解析队列（单并发 + 温和节流）
     if (this.activeMetaTasks < 1) {
-      // 提前多解析几页 imgUrl，供图片并发池持续消费
       const readyUrlCount = candidates.filter((p) => {
         const e = this.pages.get(p);
         return e && e.status === 'idle' && e.imgUrl;
@@ -289,7 +271,7 @@ export class GalleryCacheEngine {
   }
 
   async waitMetaThrottle() {
-    const baseDelay = 360 + Math.floor(Math.random() * 140) + this.metaBackoffMs;
+    const baseDelay = 300 + Math.floor(Math.random() * 120) + this.metaBackoffMs;
     const elapsed = Date.now() - this.lastMetaRequestAt;
     if (elapsed < baseDelay) {
       await sleep(baseDelay - elapsed);
@@ -329,7 +311,6 @@ export class GalleryCacheEngine {
     try {
       await this.ensureIndexPageLoaded(pageNum);
       if (!entry.sUrl) {
-        // 兜底：若 perIndexPage 估算有偏差，扫描附近索引页
         for (let idx = 0; idx <= this.maxIndexPage && !entry.sUrl; idx++) {
           if (this.loadedIndexPages.has(idx)) continue;
           await this.waitMetaThrottle();
@@ -370,7 +351,7 @@ export class GalleryCacheEngine {
       entry.imgUrl = info.imgUrl;
       entry.nlToken = info.nlToken || entry.nlToken;
       entry.filename = info.filename || `page_${String(pageNum).padStart(4, '0')}.jpg`;
-      entry.status = 'idle'; // 交棒给图片下载队列
+      entry.status = 'idle';
       this.emit('page', entry);
     } catch (err) {
       if (err.code === 'RATE_LIMIT') {
@@ -391,106 +372,8 @@ export class GalleryCacheEngine {
       this.activeMetaTasks -= 1;
       this.emit('stats', this.getStats());
       if (!this.destroyed) {
-        setTimeout(() => this.schedule(), 40);
+        setTimeout(() => this.schedule(), 30);
       }
-    }
-  }
-
-  /**
-   * 带首字节超时与低速熔断看门狗的图片下载器
-   */
-  async fetchImageWithWatchdog(imgUrl, pageNum) {
-    const controller = new AbortController();
-    this.activeControllers.set(pageNum, controller);
-
-    const ttfbMs = Math.max(3, this.settings.ttfbTimeoutSec || 8) * 1000;
-    const minBytesPerSec = Math.max(5, this.settings.minSpeedKBps || 25) * 1024;
-    let abortedReason = '';
-
-    const ttfbTimer = setTimeout(() => {
-      abortedReason = 'SLOW_NODE_TTFB';
-      controller.abort();
-    }, ttfbMs);
-
-    try {
-      const resp = await fetch(imgUrl, { signal: controller.signal });
-      clearTimeout(ttfbTimer);
-
-      if (!resp.ok) {
-        throw new Error(`图片响应异常 (HTTP ${resp.status})`);
-      }
-
-      const contentType = resp.headers.get('content-type') || 'image/jpeg';
-      if (contentType.includes('text/html')) {
-        throw new Error('节点返回非图片内容');
-      }
-
-      // 使用 ReadableStream 实时监控下载速率
-      if (!resp.body || !resp.body.getReader) {
-        return await resp.blob();
-      }
-
-      const reader = resp.body.getReader();
-      const chunks = [];
-      let receivedSinceCheck = 0;
-      let lastCheckAt = Date.now();
-      let slowStrikes = 0;
-
-      while (true) {
-        // 单块读取超时保护（5秒无数据即判定死节点）
-        const readTimer = setTimeout(() => {
-          abortedReason = 'SLOW_NODE_STALL';
-          controller.abort();
-        }, 5000);
-
-        let result;
-        try {
-          result = await reader.read();
-        } finally {
-          clearTimeout(readTimer);
-        }
-
-        if (result.done) break;
-        const chunk = result.value;
-        chunks.push(chunk);
-        receivedSinceCheck += chunk.byteLength;
-
-        const now = Date.now();
-        const elapsed = now - lastCheckAt;
-        if (elapsed >= 2500) {
-          const speed = (receivedSinceCheck * 1000) / elapsed;
-          if (speed < minBytesPerSec) {
-            slowStrikes += 1;
-            if (slowStrikes >= 2) {
-              abortedReason = 'SLOW_NODE_SPEED';
-              controller.abort();
-              break;
-            }
-          } else {
-            slowStrikes = 0;
-          }
-          receivedSinceCheck = 0;
-          lastCheckAt = now;
-        }
-      }
-
-      if (abortedReason) {
-        const err = new Error('检测到慢节点，准备换源');
-        err.code = abortedReason;
-        throw err;
-      }
-
-      return new Blob(chunks, { type: contentType });
-    } catch (err) {
-      clearTimeout(ttfbTimer);
-      if (abortedReason) {
-        const e = new Error('节点响应过慢，正在切换新节点');
-        e.code = abortedReason;
-        throw e;
-      }
-      throw err;
-    } finally {
-      this.activeControllers.delete(pageNum);
     }
   }
 
@@ -502,31 +385,29 @@ export class GalleryCacheEngine {
     this.emit('stats', this.getStats());
 
     try {
-      const blob = await this.fetchImageWithWatchdog(entry.imgUrl, pageNum);
-      if (blob.size < 512) {
-        throw new Error('图片数据异常偏小');
-      }
-
-      await putCachedPage(this.gid, pageNum, blob, {
+      const res = await fetchAndCacheViaWorker({
+        gid: this.gid,
+        page: pageNum,
+        imgUrl: entry.imgUrl,
         title: this.title,
+        url: this.baseUrl,
         totalPages: this.totalPages,
-        filename: entry.filename
+        filename: entry.filename,
+        ttfbTimeoutSec: this.settings.ttfbTimeoutSec,
+        minSpeedKBps: this.settings.minSpeedKBps,
+        maxCacheMB: this.settings.maxCacheMB
       });
+
+      if (!res?.ok) {
+        throw new Error(res?.error || '图片下载失败');
+      }
 
       entry.status = 'cached';
       entry.error = '';
       this.emit('page', entry);
-
-      // 每缓存 20 页触发一次温和的 LRU 容量检查
-      if (pageNum % 20 === 0) {
-        enforceCacheLimit(this.settings.maxCacheMB, this.gid).catch(() => {});
-      }
     } catch (err) {
       entry.retries += 1;
-      const canReloadNode = entry.retries <= 3;
-
-      if (canReloadNode) {
-        // 自动携带 nl 参数换源重新解析新 H@H 节点
+      if (entry.retries <= 3) {
         if (entry.nlToken && entry.sUrl) {
           entry.sUrl = appendNlParam(entry.sUrl, entry.nlToken);
           entry.imgUrl = '';
@@ -542,31 +423,38 @@ export class GalleryCacheEngine {
       this.activeImageTasks -= 1;
       this.emit('stats', this.getStats());
       if (!this.destroyed) {
-        setTimeout(() => this.schedule(), 30);
+        setTimeout(() => this.schedule(), 25);
       }
     }
   }
 
   async exportAsCbz() {
-    const cachedPages = await getAllCachedPagesForGallery(this.gid);
-    if (!cachedPages.length) {
+    const cachedNums = Array.from(await getCachedPageNumbers(this.gid)).sort((a, b) => a - b);
+    if (!cachedNums.length) {
       throw new Error('本地尚无已缓存页面，请先等待缓存完成');
     }
-    const files = cachedPages.map((item) => {
+
+    const files = [];
+    for (const p of cachedNums) {
+      const rec = await this.getPageBlob(p);
+      if (!rec || !rec.blob) continue;
       const ext =
-        item.mimeType?.includes('png')
+        rec.mimeType?.includes('png')
           ? 'png'
-          : item.mimeType?.includes('webp')
+          : rec.mimeType?.includes('webp')
             ? 'webp'
-            : item.mimeType?.includes('gif')
+            : rec.mimeType?.includes('gif')
               ? 'gif'
               : 'jpg';
-      const padded = String(item.page).padStart(4, '0');
-      return {
-        name: `${padded}.${ext}`,
-        blob: item.blob
-      };
-    });
+      files.push({
+        name: `${String(p).padStart(4, '0')}.${ext}`,
+        blob: rec.blob
+      });
+    }
+
+    if (!files.length) {
+      throw new Error('未能读取本地缓存数据');
+    }
 
     const zipBlob = await buildZipBlob(files);
     const url = URL.createObjectURL(zipBlob);
@@ -583,13 +471,5 @@ export class GalleryCacheEngine {
   destroy() {
     this.destroyed = true;
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
-    for (const ctrl of this.activeControllers.values()) {
-      try {
-        ctrl.abort();
-      } catch {
-        // 忽略
-      }
-    }
-    this.activeControllers.clear();
   }
 }

@@ -3,6 +3,8 @@ export const DEFAULT_SETTINGS = {
 
   // 界面与主题
   enableTheme: true,
+  enableModernLayout: true, // 主页与列表页现代卡片化布局重构
+  compactGrid: false,
   themeMode: 'dark', // 'dark' | 'light' | 'warm'
   enableInfiniteScroll: true,
 
@@ -30,7 +32,7 @@ export const DEFAULT_SETTINGS = {
   ttfbTimeoutSec: 8, // 慢节点首字节超时（秒）
   minSpeedKBps: 25, // 慢节点最低速率阈值（KB/s）
   pauseCacheInBackground: false, // 切后台暂停缓存
-  maxCacheMB: 1024 // 本地最大缓存容量 MB
+  maxCacheMB: 512 // 本地最大缓存容量 MB（默认 512MB 节省 C 盘空间）
 };
 
 const SETTINGS_KEY = 'ehmr_settings';

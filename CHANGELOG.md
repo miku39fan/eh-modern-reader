@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2027-01-02
+
+### Fixed
+- **彻底修复阅读器无法加载图片的 CORS 问题**：将 H@H 节点图片下载与 IndexedDB 持久化缓存迁移至具备 `host_permissions` 的 Background Service Worker 执行，完全绕过内容脚本跨域限制；同时增加原生 `<img>` 直连兜底机制，确保阅读绝不白屏。
+- **彻底修复画廊详情页 (`/g/...`) UI 错位**：使用标准 CSS Grid (`grid-template-areas`) 重排 `div.gm`（封面、标题、元数据、标签区、操作栏），彻底清除原站脆弱的 `float` 与固定 `height` 溢出问题，并完整保留 `#gdt` 缩略图精灵图尺寸。
+
+### Added
+- **全新现代化主页与列表页布局重构 (`modern-list.js`)**：不再仅修改配色字体，而是将 Compact / Extended / Thumbnail / Minimal 全视图重构为现代响应式 3:4 漫画卡片墙，内置毛玻璃吸顶导航、大号中文联想搜索栏、快捷筛选芯片（只看中文/全彩/无修正/分类）、悬停「立即阅读」按钮、中文/已缓存角标、卡片密度切换与一键切回原版布局。
+- **统一后台缓存统计与即时清理**：Popup 与 Options 直接读写 Service Worker 统一缓存库，默认缓存上限调优为 512MB 节省系统盘空间。
+
 ## [0.1.0] - 2027-01-01
 
 ### Added

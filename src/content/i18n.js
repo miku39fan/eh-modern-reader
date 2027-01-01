@@ -43,6 +43,16 @@ function lookupTag(db, ns, rawTag) {
   return null;
 }
 
+export function translateTagSync(db, ns, rawTag, mode = 'zh') {
+  const found = lookupTag(db, ns, rawTag);
+  if (!found) {
+    return { label: rawTag, orig: rawTag, intro: '' };
+  }
+  const [zhName, intro = ''] = found;
+  const label = mode === 'bilingual' ? `${zhName} (${rawTag})` : mode === 'hover' ? rawTag : zhName;
+  return { label, orig: rawTag, zh: zhName, intro };
+}
+
 function translateExactElementText(el) {
   if (!el || el.dataset.ehmrUiDone) return;
   const raw = el.textContent?.trim();

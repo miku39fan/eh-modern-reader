@@ -758,6 +758,12 @@ export class ModernReaderUI {
     const entry = this.engine.pages.get(pageNum);
     const status = entry?.status || 'idle';
 
+    // 若后台缓存最终失败但我们仍持有有效 imgUrl，直接兜底用原生 <img> 渲染，绝不空白！
+    if (status === 'error' && entry?.imgUrl) {
+      this.renderDirectFallbackImage(slot, pageNum, entry.imgUrl);
+      return;
+    }
+
     if (status === 'error') {
       slot.classList.remove('loaded');
       slot.innerHTML = `
@@ -791,6 +797,34 @@ export class ModernReaderUI {
         <div>${msg}</div>
       </div>
     `;
+  }
+
+  renderDirectFallbackImage(slot, pageNum, imgUrl) {
+    slot.style.minHeight = '';
+    slot.classList.add('loaded');
+    slot.innerHTML = '';
+    const badge = document.createElement('span');
+    badge.className = 'ehmr-page-badge';
+    badge.textContent = `${pageNum} / ${this.engine.totalPages} · 直连`;
+    const img = document.createElement('img');
+    img.alt = `第 ${pageNum} 页`;
+    img.src = imgUrl;
+    img.onerror = () => {
+      slot.classList.remove('loaded');
+      slot.innerHTML = `
+        <span class="ehmr-page-badge">第 ${pageNum} 页</span>
+        <div class="ehmr-placeholder">
+          <div>第 ${pageNum} 页直连加载失败</div>
+          <button class="ehmr-btn primary" data-retry="${pageNum}">🔄 切换新节点重试</button>
+        </div>
+      `;
+      slot.querySelector('[data-retry]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.engine.retryPage(pageNum, true);
+      });
+    };
+    slot.appendChild(badge);
+    slot.appendChild(img);
   }
 
   getVisiblePageSpread(pageNum) {

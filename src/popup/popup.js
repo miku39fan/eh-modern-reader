@@ -1,14 +1,15 @@
+import { getCacheStats } from '../shared/cache-db.js';
 import {
   clearHistory,
   formatBytes,
   getHistory,
   getSettings,
-  getSharedCacheMeta,
   saveSettings
 } from '../shared/config.js';
 
 const els = {
   enabled: document.getElementById('toggle-enabled'),
+  modernLayout: document.getElementById('toggle-modern-layout'),
   theme: document.getElementById('toggle-theme'),
   i18n: document.getElementById('toggle-i18n'),
   reader: document.getElementById('toggle-reader'),
@@ -24,20 +25,14 @@ const els = {
 };
 
 async function renderStats() {
-  const metaByHost = await getSharedCacheMeta();
-  let totalBytes = 0;
-  let totalGalleries = 0;
-
-  for (const hostInfo of Object.values(metaByHost)) {
-    const list = hostInfo?.galleries || [];
-    totalGalleries += list.length;
-    for (const g of list) {
-      totalBytes += g.totalBytes || 0;
-    }
+  const stats = await getCacheStats();
+  if (stats?.ok) {
+    els.cacheSize.textContent = formatBytes(stats.totalBytes || 0);
+    els.cacheCount.textContent = `已缓存 ${stats.totalGalleries || 0} 本 (${stats.totalPages || 0} 页)`;
+  } else {
+    els.cacheSize.textContent = '0 B';
+    els.cacheCount.textContent = '已缓存 0 本画廊';
   }
-
-  els.cacheSize.textContent = formatBytes(totalBytes);
-  els.cacheCount.textContent = `已缓存 ${totalGalleries} 本画廊`;
 
   chrome.runtime.sendMessage({ type: 'GET_EHTAG_STATUS' }, (resp) => {
     if (resp?.ok && resp.meta?.totalTags) {
@@ -73,12 +68,20 @@ async function renderHistory() {
 async function init() {
   const settings = await getSettings();
   els.enabled.checked = settings.enabled;
+  els.modernLayout.checked = settings.enableModernLayout;
   els.theme.checked = settings.enableTheme;
   els.i18n.checked = settings.enableI18n;
   els.reader.checked = settings.autoTakeoverReader;
   els.infscroll.checked = settings.enableInfiniteScroll;
 
-  els.enabled.addEventListener('change', () => saveSettings({ enabled: els.enabled.checked }));
+  els.enabled.addEventListener('change', () => {
+    saveSettings({ enabled: els.enabled.checked });
+    els.tip.textContent = '刷新页面后生效';
+  });
+  els.modernLayout.addEventListener('change', () => {
+    saveSettings({ enableModernLayout: els.modernLayout.checked });
+    els.tip.textContent = '刷新列表页后切换布局';
+  });
   els.theme.addEventListener('change', () => saveSettings({ enableTheme: els.theme.checked }));
   els.i18n.addEventListener('change', () => {
     saveSettings({ enableI18n: els.i18n.checked });
