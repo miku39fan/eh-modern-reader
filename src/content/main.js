@@ -1,4 +1,4 @@
-import { getCachedPageNumbers } from '../shared/cache-db.js';
+import { getCachedPageNumbers, triggerCacheCleanup } from '../shared/cache-db.js';
 import {
   getReadingProgress,
   getSettings,
@@ -23,7 +23,24 @@ let activeEngine = null;
 let activeReader = null;
 let infiniteScroll = null;
 
+function syncEarlyBootState(settings) {
+  try {
+    localStorage.setItem(
+      'ehmr_boot_state',
+      JSON.stringify({
+        enabled: Boolean(settings.enabled),
+        enableTheme: Boolean(settings.enableTheme),
+        themeMode: settings.themeMode || 'dark',
+        enableModernLayout: Boolean(settings.enableModernLayout)
+      })
+    );
+  } catch {
+    // 忽略
+  }
+}
+
 function applyTheme(settings) {
+  syncEarlyBootState(settings);
   if (settings.enabled && settings.enableTheme) {
     document.documentElement.dataset.ehmrTheme = settings.themeMode || 'dark';
   } else {
@@ -266,12 +283,15 @@ async function initSingleReaderPage(settings) {
 async function bootstrap() {
   currentSettings = await getSettings();
   applyTheme(currentSettings);
-  if (!currentSettings.enabled) return;
+  if (!currentSettings.enabled) {
+    document.documentElement.classList.remove('ehmr-modern-list-active', 'ehmr-booting');
+    return;
+  }
+
+  // 静默触发一次过期与容量上限巡检，确保长期使用不占满 C 盘
+  triggerCacheCleanup(currentSettings.maxCacheMB, currentSettings.cacheExpireDays).catch(() => {});
 
   const pageType = detectPageType(location.href);
-
-  // 中文化翻译原站 DOM
-  await translateSubtree(document, currentSettings);
 
   if (pageType === 'list') {
     let mountedModern = false;
@@ -279,7 +299,11 @@ async function bootstrap() {
       const renderer = new ModernListRenderer(currentSettings);
       mountedModern = await renderer.mount();
     }
+    // 渲染完成，解除防闪烁启动锁
+    document.documentElement.classList.remove('ehmr-booting');
     if (!mountedModern) {
+      document.documentElement.classList.remove('ehmr-modern-list-active');
+      await translateSubtree(document, currentSettings);
       await attachChineseSearchAutocomplete(currentSettings);
       if (currentSettings.enableInfiniteScroll) {
         infiniteScroll = new ListInfiniteScroll((newNodes) => {
@@ -291,11 +315,18 @@ async function bootstrap() {
       }
     }
   } else if (pageType === 'gallery') {
-    await attachChineseSearchAutocomplete(currentSettings);
+    document.documentElement.classList.remove('ehmr-modern-list-active', 'ehmr-booting');
+    // 先初始化画廊元数据解析，再执行文本汉化，双保险杜绝总页数解析被干扰
     await initGalleryPage(currentSettings);
+    await translateSubtree(document, currentSettings);
+    await attachChineseSearchAutocomplete(currentSettings);
   } else if (pageType === 'reader') {
+    document.documentElement.classList.remove('ehmr-modern-list-active', 'ehmr-booting');
     await initSingleReaderPage(currentSettings);
+    await translateSubtree(document, currentSettings);
   } else {
+    document.documentElement.classList.remove('ehmr-modern-list-active', 'ehmr-booting');
+    await translateSubtree(document, currentSettings);
     await attachChineseSearchAutocomplete(currentSettings);
   }
 

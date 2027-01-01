@@ -167,19 +167,38 @@ async function clearAllCache() {
 }
 
 async function enforceCacheLimit(maxMB, protectGid = null) {
-  const maxBytes = Math.max(128, maxMB || 512) * 1024 * 1024;
+  const maxBytes = Math.max(64, maxMB || 512) * 1024 * 1024;
   const galleries = await listCachedGalleries();
   let totalBytes = galleries.reduce((sum, g) => sum + (g.totalBytes || 0), 0);
   if (totalBytes <= maxBytes) return;
 
   const oldestFirst = [...galleries].reverse();
   for (const g of oldestFirst) {
-    if (totalBytes <= maxBytes * 0.85) break;
+    if (totalBytes <= maxBytes * 0.8) break;
     if (protectGid && String(g.gid) === String(protectGid)) continue;
     await deleteGalleryCache(g.gid);
     totalBytes -= g.totalBytes || 0;
   }
 }
+
+async function purgeExpiredCache(expireDays = 7, protectGid = null) {
+  const days = Number(expireDays || 0);
+  if (days <= 0) return 0;
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const galleries = await listCachedGalleries();
+  let removed = 0;
+  for (const g of galleries) {
+    if (protectGid && String(g.gid) === String(protectGid)) continue;
+    if ((g.lastAccess || 0) < cutoff) {
+      await deleteGalleryCache(g.gid);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+let bytesWrittenSinceCheck = 0;
+let pagesWrittenSinceCheck = 0;
 
 async function blobToDataUrl(blob) {
   const buf = await blob.arrayBuffer();
@@ -300,7 +319,12 @@ async function fetchAndCacheImage(msg) {
 
     await putCachedPage({ gid, page, title, url, totalPages, filename }, blob);
 
-    if (Number(page) % 15 === 0) {
+    // 实时写入监控：每累计写入 20MB 或 8 页立即检查容量上限，杜绝 C 盘膨胀
+    bytesWrittenSinceCheck += blob.size || 0;
+    pagesWrittenSinceCheck += 1;
+    if (bytesWrittenSinceCheck >= 20 * 1024 * 1024 || pagesWrittenSinceCheck >= 8) {
+      bytesWrittenSinceCheck = 0;
+      pagesWrittenSinceCheck = 0;
       enforceCacheLimit(maxCacheMB, gid).catch(() => {});
     }
 
@@ -436,6 +460,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       case 'CLEAR_ALL_CACHE': {
         await clearAllCache();
         return { ok: true };
+      }
+
+      case 'CLEANUP_CACHE': {
+        const expiredCount = await purgeExpiredCache(msg.cacheExpireDays ?? 7, msg.protectGid || null);
+        await enforceCacheLimit(msg.maxCacheMB ?? 512, msg.protectGid || null);
+        return { ok: true, expiredCount };
       }
 
       case 'SYNC_EHTAG_DB': {

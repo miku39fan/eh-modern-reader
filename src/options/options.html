@@ -47,8 +47,17 @@
           <input type="number" id="minSpeedKBps" min="5" max="200" step="5" />
         </div>
         <div class="field">
-          <label for="maxCacheMB">本地最大图片缓存空间（MB，超出自动 LRU 清理）</label>
-          <input type="number" id="maxCacheMB" min="256" max="8192" step="128" />
+          <label for="maxCacheMB">本地最大图片缓存空间（MB，超限即刻按 LRU 自动清理）</label>
+          <input type="number" id="maxCacheMB" min="64" max="4096" step="64" />
+        </div>
+        <div class="field">
+          <label for="cacheExpireDays">旧画廊缓存自动过期天数（超期自动清理释放 C 盘）</label>
+          <select id="cacheExpireDays">
+            <option value="1">1 天自动过期（极简不占盘）</option>
+            <option value="3">3 天自动过期</option>
+            <option value="7">7 天自动过期（推荐默认）</option>
+            <option value="30">30 天自动过期</option>
+          </select>
         </div>
         <div class="field check">
           <label><input type="checkbox" id="pauseCacheInBackground" /> 切走标签页时暂停后台缓存（节省配额）</label>

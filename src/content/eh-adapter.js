@@ -74,14 +74,23 @@ export function parseGalleryDocument(doc, pageUrl = location.href) {
   const title = doc.querySelector('#gn')?.textContent?.trim() || `画廊 #${parsed.gid}`;
   const jpTitle = doc.querySelector('#gj')?.textContent?.trim() || '';
 
-  // 从 #gdd 提取总页数
+  // 从 #gdd 提取总页数（兼容英文 "142 pages" 及本插件/第三方汉化插件的 "142 页" / "142 頁"）
   let totalPages = 0;
   const gddCells = doc.querySelectorAll('#gdd td.gdt2');
   for (const cell of gddCells) {
-    const m = cell.textContent.match(/(\d+)\s*pages?/i);
+    const m = cell.textContent.match(/(\d+)\s*(?:pages?|页|頁)/i);
     if (m) {
       totalPages = Number(m[1]);
       break;
+    }
+  }
+
+  // 二重兜底：从 .gpc（如 "Showing 1 - 20 of 142 images" 或汉化后 "共 142 张"）提取总页数
+  if (!totalPages) {
+    const gpcText = doc.querySelector('.gpc')?.textContent || '';
+    const mOf = gpcText.match(/(?:of|共|\/)\s*(\d+)/i);
+    if (mOf) {
+      totalPages = Number(mOf[1]);
     }
   }
 
@@ -106,10 +115,23 @@ export function parseGalleryDocument(doc, pageUrl = location.href) {
     }
   }
 
-  // 计算每页缩略图数量作为兜底
-  const perIndexPage = pageLinks.size || 20;
-  if (!totalPages && pageLinks.size > 0) {
-    totalPages = Math.max(...pageLinks.keys());
+  // 计算每页缩略图数量
+  // 若当前页是最后一页（缩略图可能不足 20），优先按页码规律或标准 20/40 推算
+  let perIndexPage = pageLinks.size || 20;
+  const currentIndexMatch = String(pageUrl).match(/[?&]p=(\d+)/);
+  const currentIndexPage = currentIndexMatch ? Number(currentIndexMatch[1]) : 0;
+  if (currentIndexPage > 0 && pageLinks.size > 0) {
+    const minPageOnCurrent = Math.min(...pageLinks.keys());
+    const inferredPer = Math.round((minPageOnCurrent - 1) / currentIndexPage);
+    if (inferredPer >= 10 && inferredPer <= 100) {
+      perIndexPage = inferredPer;
+    }
+  }
+
+  // 三重兜底：若仍未读到 totalPages，结合分页器最大页推算，避免被截断在 20 页
+  if (!totalPages) {
+    const maxKnown = pageLinks.size > 0 ? Math.max(...pageLinks.keys()) : 0;
+    totalPages = Math.max(maxKnown, maxIndexPage > 0 ? (maxIndexPage + 1) * perIndexPage : 0);
   }
   if (maxIndexPage === 0 && totalPages > perIndexPage) {
     maxIndexPage = Math.ceil(totalPages / perIndexPage) - 1;

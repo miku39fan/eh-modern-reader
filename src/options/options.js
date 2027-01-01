@@ -9,6 +9,7 @@ const fieldIds = [
   'ttfbTimeoutSec',
   'minSpeedKBps',
   'maxCacheMB',
+  'cacheExpireDays',
   'pauseCacheInBackground',
   'readingMode',
   'imageFit',

@@ -37,6 +37,15 @@ export async function clearAllCachedPages() {
   return await sendBgMessage({ type: 'CLEAR_ALL_CACHE' });
 }
 
+export async function triggerCacheCleanup(maxCacheMB, cacheExpireDays, protectGid = null) {
+  return await sendBgMessage({
+    type: 'CLEANUP_CACHE',
+    maxCacheMB,
+    cacheExpireDays,
+    protectGid
+  });
+}
+
 export function dataUrlToBlob(dataUrl) {
   const commaIdx = dataUrl.indexOf(',');
   const header = dataUrl.slice(0, commaIdx);

@@ -79,6 +79,12 @@ html.ehmr-modern-list-active body > :not(#ehmr-modern-shell):not(.ehmr-search-su
   display: none !important;
 }
 
+/* document_start 预渲染期：纯底色过渡，彻底杜绝老旧表格闪烁 */
+html.ehmr-booting body {
+  min-height: 100vh !important;
+  background: var(--ehmr-bg) !important;
+}
+
 .ehmr-shell {
   min-height: 100vh;
   background: var(--ehmr-bg);
@@ -583,11 +589,11 @@ html[data-ehmr-theme] #nb > div {
 
 html[data-ehmr-theme] div.gm {
   display: grid !important;
-  grid-template-columns: 264px minmax(0, 1fr) 205px !important;
+  grid-template-columns: 264px minmax(0, 1fr) !important;
   grid-template-rows: auto 1fr !important;
   grid-template-areas:
-    "cover title title"
-    "cover mid right" !important;
+    "cover title"
+    "cover mid" !important;
   gap: 16px 20px !important;
   max-width: min(1380px, 95vw) !important;
   width: auto !important;
@@ -602,7 +608,9 @@ html[data-ehmr-theme] div.gm {
   box-sizing: border-box !important;
 }
 
-html[data-ehmr-theme] div.gm > .c {
+html[data-ehmr-theme] div.gm > .c,
+html[data-ehmr-theme] #gmid > .c,
+html[data-ehmr-theme] #gd4 > .c {
   display: none !important;
 }
 
@@ -655,6 +663,7 @@ html[data-ehmr-theme] #gj {
   margin: 0 !important;
 }
 
+/* #gmid 内部包含实际三列：#gd3（元数据）+ #gd4（标签与打标签框）+ #gd5（右侧操作菜单） */
 html[data-ehmr-theme] #gmid {
   grid-area: mid !important;
   float: none !important;
@@ -663,16 +672,19 @@ html[data-ehmr-theme] #gmid {
   height: auto !important;
   margin: 0 !important;
   padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
   display: grid !important;
-  grid-template-columns: 235px minmax(0, 1fr) !important;
+  grid-template-columns: 235px minmax(0, 1fr) 195px !important;
   gap: 16px !important;
   align-items: start !important;
-  border: none !important;
+  box-sizing: border-box !important;
 }
 
 html[data-ehmr-theme] #gd3 {
   float: none !important;
   width: auto !important;
+  min-width: 0 !important;
   height: auto !important;
   margin: 0 !important;
   padding: 14px !important;
@@ -680,6 +692,7 @@ html[data-ehmr-theme] #gd3 {
   background: var(--ehmr-surface-2) !important;
   border: 1px solid var(--ehmr-border) !important;
   text-align: left !important;
+  box-sizing: border-box !important;
 }
 
 html[data-ehmr-theme] #gdd table,
@@ -702,6 +715,7 @@ html[data-ehmr-theme] #gdd td.gdt1 {
 html[data-ehmr-theme] #gd4 {
   float: none !important;
   width: auto !important;
+  min-width: 0 !important;
   height: auto !important;
   max-height: none !important;
   margin: 0 !important;
@@ -709,11 +723,13 @@ html[data-ehmr-theme] #gd4 {
   border-radius: 12px !important;
   background: var(--ehmr-surface-2) !important;
   border: 1px solid var(--ehmr-border) !important;
-  overflow: visible !important;
+  overflow: hidden !important;
   text-align: left !important;
+  box-sizing: border-box !important;
 }
 
 html[data-ehmr-theme] #taglist {
+  width: 100% !important;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
@@ -755,10 +771,55 @@ html[data-ehmr-theme] #taglist .gtw a {
   font-size: 12.5px !important;
 }
 
+/* 修复 #gd4 底部「输入新标签 / 打标签」表单撑破卡片溢出到右侧的问题 */
+html[data-ehmr-theme] #tagmenu_new,
+html[data-ehmr-theme] #tagmenu_act {
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 12px 0 0 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html[data-ehmr-theme] #tagmenu_new form {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+html[data-ehmr-theme] #newtagfield {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: 32px !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ehmr-border) !important;
+  background: var(--ehmr-surface) !important;
+  color: var(--ehmr-text) !important;
+  box-sizing: border-box !important;
+}
+
+html[data-ehmr-theme] #newtagbutton {
+  flex: 0 0 auto !important;
+  height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ehmr-border) !important;
+  background: var(--ehmr-surface) !important;
+  color: var(--ehmr-text) !important;
+  cursor: pointer !important;
+}
+
+html[data-ehmr-theme] #gd5,
 html[data-ehmr-theme] #gright {
-  grid-area: right !important;
   float: none !important;
   width: auto !important;
+  min-width: 0 !important;
   height: auto !important;
   margin: 0 !important;
   padding: 14px !important;
@@ -766,41 +827,39 @@ html[data-ehmr-theme] #gright {
   background: var(--ehmr-surface-2) !important;
   border: 1px solid var(--ehmr-border) !important;
   text-align: left !important;
+  box-sizing: border-box !important;
 }
 
-html[data-ehmr-theme] #gd5 {
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-}
-
-html[data-ehmr-theme] #gd5 p.g2 {
-  padding: 5px 0 !important;
+html[data-ehmr-theme] #gd5 p.g2,
+html[data-ehmr-theme] #gd5 div {
+  padding: 4px 0 !important;
   margin: 0 !important;
   font-size: 12.5px !important;
+  line-height: 1.5 !important;
 }
 
-@media (max-width: 1120px) {
-  html[data-ehmr-theme] div.gm {
-    grid-template-columns: 250px minmax(0, 1fr) !important;
-    grid-template-areas:
-      "cover title"
-      "cover mid"
-      "right right" !important;
-  }
+@media (max-width: 1180px) {
   html[data-ehmr-theme] #gmid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 220px minmax(0, 1fr) !important;
+  }
+  html[data-ehmr-theme] #gd5 {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px 18px !important;
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   html[data-ehmr-theme] div.gm {
     grid-template-columns: 1fr !important;
     grid-template-areas:
       "title"
       "cover"
-      "mid"
-      "right" !important;
+      "mid" !important;
+  }
+  html[data-ehmr-theme] #gmid {
+    grid-template-columns: 1fr !important;
   }
 }
 

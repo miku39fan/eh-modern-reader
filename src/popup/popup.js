@@ -1,4 +1,4 @@
-import { getCacheStats } from '../shared/cache-db.js';
+import { clearAllCachedPages, getCacheStats } from '../shared/cache-db.js';
 import {
   clearHistory,
   formatBytes,
@@ -18,6 +18,7 @@ const els = {
   cacheCount: document.getElementById('stat-cache-count'),
   tagCount: document.getElementById('stat-tag-count'),
   syncBtn: document.getElementById('btn-sync-tags'),
+  clearCacheBtn: document.getElementById('btn-clear-cache'),
   optionsBtn: document.getElementById('btn-open-options'),
   tip: document.getElementById('popup-tip'),
   historyList: document.getElementById('history-list'),
@@ -105,6 +106,14 @@ async function init() {
         els.tip.textContent = `⚠ ${resp?.error || '同步失败，请检查网络连接'}`;
       }
     });
+  });
+
+  els.clearCacheBtn.addEventListener('click', async () => {
+    els.clearCacheBtn.disabled = true;
+    await clearAllCachedPages();
+    els.clearCacheBtn.disabled = false;
+    els.tip.textContent = '✓ 已清空全部本地图片缓存，空间已释放';
+    await renderStats();
   });
 
   els.optionsBtn.addEventListener('click', () => {

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "EH Modern Reader - 现代漫画阅读与缓存增强",
   "short_name": "EH Reader",
-  "version": "0.2.0",
-  "description": "为 E-Hentai 与 ExHentai 提供现代卡片化布局、沉浸式阅读器、整本后台预缓存、慢节点自动换源、界面与标签汉化以及列表无限滚动。",
+  "version": "0.2.1",
+  "description": "为 E-Hentai 与 ExHentai 提供现代卡片化布局、无闪烁加载、沉浸式阅读器、整本后台预缓存、慢节点自动换源与界面标签汉化。",
   "icons": {
     "16": "assets/icons/icon-16.png",
     "32": "assets/icons/icon-32.png",
@@ -40,6 +40,16 @@
       ],
       "css": [
         "src/content/theme.css"
+      ],
+      "js": [
+        "src/content/early-boot.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://e-hentai.org/*",
+        "https://exhentai.org/*"
       ],
       "js": [
         "src/content/loader.js"

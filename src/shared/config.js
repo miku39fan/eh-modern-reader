@@ -32,7 +32,8 @@ export const DEFAULT_SETTINGS = {
   ttfbTimeoutSec: 8, // 慢节点首字节超时（秒）
   minSpeedKBps: 25, // 慢节点最低速率阈值（KB/s）
   pauseCacheInBackground: false, // 切后台暂停缓存
-  maxCacheMB: 512 // 本地最大缓存容量 MB（默认 512MB 节省 C 盘空间）
+  maxCacheMB: 512, // 本地最大缓存容量 MB（默认 512MB 节省 C 盘空间）
+  cacheExpireDays: 7 // 超过 N 天未访问的旧画廊自动过期清理
 };
 
 const SETTINGS_KEY = 'ehmr_settings';
