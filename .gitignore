@@ -1,0 +1,18 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build / Packaging artifacts
+dist/
+*.zip
+*.crx
+*.pem
+
+# Logs & temp
+*.log
+__pycache__/
+*.pyc
